@@ -53,17 +53,18 @@ namespace One.Inception.EventStore.Cassandra
         {
             contextAccessor?.Context?.EnsureTenantIsNotBeingDeleted();
 
-            if (session.Cluster.Metadata.GetKeyspace(cassandraProvider.GetKeyspace()) is not null)
+            string keyspace = cassandraProvider.GetKeyspace();
+            if (session.Cluster?.Metadata?.GetKeyspace(keyspace) is not null)
             {
                 if (logger.IsEnabled(LogLevel.Debug))
-                    logger.LogDebug("[Projections] Keyspace `{keyspace}` already exists. Skipping creation.", cassandraProvider.GetKeyspace());
+                    logger.LogDebug("[EventStore] Keyspace `{keyspace}` already exists. Skipping creation.", keyspace);
                 return;
             }
 
             long t0 = Stopwatch.GetTimestamp();
 
             IStatement createTableStatement = await GetCreateKeySpaceQuery(session).ConfigureAwait(false);
-            logger.LogTrace("Executing CREATE KEYSPACE: Tenant={tenant}, Keyspace={keyspace}", contextAccessor?.Context?.Tenant, cassandraProvider.GetKeyspace());
+            logger.LogTrace("Executing CREATE KEYSPACE: Tenant={tenant}, Keyspace={keyspace}", contextAccessor?.Context?.Tenant, keyspace);
             var rs = await session.ExecuteAsync(createTableStatement).ConfigureAwait(false);
 
             TimeSpan elapsed = Stopwatch.GetElapsedTime(t0);
@@ -79,7 +80,7 @@ namespace One.Inception.EventStore.Cassandra
         public async Task CreateIndeciesAsync(ISession session)
         {
             await CreateTableAsync(session, CREATE_INDEX_BY_EVENT_TYPE_TABLE_TEMPLATE, INDEX_BY_EVENT_TYPE_TABLE_NAME).ConfigureAwait(false);
-            await CreateTableAsync(session, MessageCounter.CreateTableTemplate, "EventCounter").ConfigureAwait(false);
+            await CreateTableAsync(session, MessageCounter.CreateTableTemplate, MessageCounter.TableName).ConfigureAwait(false);
         }
 
         private async Task<IStatement> GetCreateKeySpaceQuery(ISession session)
@@ -96,16 +97,16 @@ namespace One.Inception.EventStore.Cassandra
         {
             contextAccessor?.Context?.EnsureTenantIsNotBeingDeleted();
 
-            if (session.Cluster.Metadata.GetTable(cassandraProvider.GetKeyspace(), tableName) is not null)
+            string keyspace = cassandraProvider.GetKeyspace();
+            string normalizedTableName = tableName.ToLowerInvariant();
+            if (session.Cluster?.Metadata?.GetTable(keyspace, normalizedTableName) is not null)
             {
                 if (logger.IsEnabled(LogLevel.Debug))
-                    logger.LogDebug("[Projections] Table `{keyspace}.{tableName}` already exists. Skipping creation.", cassandraProvider.GetKeyspace(), tableName);
+                    logger.LogDebug("[EventStore] Table `{keyspace}.{tableName}` already exists. Skipping creation.", keyspace, normalizedTableName);
                 return;
             }
 
             long t0 = Stopwatch.GetTimestamp();
-
-            string keyspace = cassandraProvider.GetKeyspace();
 
             if (logger.IsEnabled(LogLevel.Debug))
                 logger.LogDebug("[EventStore] Creating table `{tableName}` with `{address}` in keyspace `{keyspace}`...", tableName, session.Cluster.AllHosts().First().Address, keyspace);
