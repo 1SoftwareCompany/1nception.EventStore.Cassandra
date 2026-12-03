@@ -39,6 +39,7 @@ namespace One.Inception.EventStore.Cassandra.Counters
     /// https://datastax-oss.atlassian.net/jira/software/c/projects/CSHARP/issues/CSHARP-856 as of 01.23.25 this epic is still in todo.
     public class MessageCounter : IMessageCounter
     {
+        internal const string TableName = "message_counter";
         internal const string CreateTableTemplate = @"CREATE TABLE IF NOT EXISTS {0}.message_counter (cv counter, msgId varchar, PRIMARY KEY (msgid));";
 
         private readonly ICassandraProvider cassandraProvider;
