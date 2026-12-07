@@ -63,6 +63,12 @@ public class EventStoreStartupTests
         Assert.Equal(0, @lock.Refused);
     }
 
+    [Fact]
+    public void Message_counter_table_name_matches_cassandra_template()
+    {
+        Assert.Contains($".{One.Inception.EventStore.Cassandra.Counters.MessageCounter.TableName} ", One.Inception.EventStore.Cassandra.Counters.MessageCounter.CreateTableTemplate);
+    }
+
     class RecordingEventStoreStartup : EventStoreStartup
     {
         private readonly TimeSpan storageDuration;
